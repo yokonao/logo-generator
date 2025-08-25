@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SVG to PNG 変換ツール</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 2px dashed #ddd;
+            border-radius: 5px;
+        }
+        .section h3 {
+            margin-top: 0;
+            color: #555;
+        }
+        textarea {
+            width: 100%;
+            height: 200px;
+            font-family: monospace;
+            font-size: 14px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            resize: vertical;
+        }
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin: 15px 0;
+        }
+        .controls label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        input[type="number"] {
+            width: 80px;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+        }
+        input[type="color"] {
+            width: 40px;
+            height: 30px;
+            border: none;
+            border-radius: 3px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .preview {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+        .preview-box {
+            flex: 1;
+            text-align: center;
+            min-height: 200px;
+            border: 1px solid #ddd;
+            padding: 20px;
+            border-radius: 4px;
+            background: #fafafa;
+        }
+        .preview-box h4 {
+            margin-top: 0;
+            color: #666;
+        }
+        #svgPreview svg, #pngPreview canvas, #pngPreview img {
+            max-width: 100%;
+            max-height: 300px;
+            border: 1px solid #eee;
+        }
+        .download-section {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .error {
+            color: #dc3545;
+            background: #f8d7da;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>SVG to PNG 変換ツール</h1>
+        
+        <div class="section">
+            <h3>1. SVGコードを入力</h3>
+            <textarea id="svgInput" placeholder='SVGコードを貼り付けてください...
+
+例:
+<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="50" cy="50" r="40" fill="red"/>
+  <text x="50" y="55" text-anchor="middle" fill="white">SVG</text>
+</svg>'><svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#ff6b6b;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#4ecdc4;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <circle cx="100" cy="100" r="80" fill="url(#grad1)"/>
+  <text x="100" y="110" text-anchor="middle" fill="white" font-size="24" font-weight="bold">SVG</text>
+</svg></textarea>
+        </div>
+
+        <div class="section">
+            <h3>2. 変換設定</h3>
+            <div class="controls">
+                <label>
+                    幅: <input type="number" id="width" value="400" min="1" max="4000">px
+                </label>
+                <label>
+                    高さ: <input type="number" id="height" value="400" min="1" max="4000">px
+                </label>
+                <label>
+                    背景色: <input type="color" id="bgColor" value="#ffffff">
+                </label>
+                <label>
+                    <input type="checkbox" id="transparent"> 透明背景
+                </label>
+                <label>
+                    品質: 
+                    <select id="quality">
+                        <option value="1">標準 (1x)</option>
+                        <option value="2" selected>高品質 (2x)</option>
+                        <option value="3">超高品質 (3x)</option>
+                    </select>
+                </label>
+            </div>
+            <button onclick="convertSvgToPng()">PNG に変換</button>
+        </div>
+
+        <div id="errorMessage" class="error" style="display: none;"></div>
+
+        <div class="section">
+            <h3>3. プレビュー</h3>
+            <div class="preview">
+                <div class="preview-box">
+                    <h4>SVG プレビュー</h4>
+                    <div id="svgPreview"></div>
+                </div>
+                <div class="preview-box">
+                    <h4>PNG プレビュー</h4>
+                    <div id="pngPreview"></div>
+                    <div class="download-section">
+                        <button id="downloadBtn" onclick="downloadPng()" disabled>PNG をダウンロード</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPngDataUrl = null;
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('errorMessage').style.display = 'none';
+        }
+
+        function convertSvgToPng() {
+            hideError();
+            
+            const svgCode = document.getElementById('svgInput').value.trim();
+            if (!svgCode) {
+                showError('SVGコードを入力してください');
+                return;
+            }
+
+            try {
+                // SVGプレビューを更新
+                updateSvgPreview(svgCode);
+                
+                // PNG変換実行
+                const width = parseInt(document.getElementById('width').value);
+                const height = parseInt(document.getElementById('height').value);
+                const bgColor = document.getElementById('bgColor').value;
+                const transparent = document.getElementById('transparent').checked;
+                const quality = parseInt(document.getElementById('quality').value);
+                
+                svgToPng(svgCode, width, height, bgColor, transparent, quality);
+                
+            } catch (error) {
+                showError('変換エラー: ' + error.message);
+                console.error('Conversion error:', error);
+            }
+        }
+
+        function updateSvgPreview(svgCode) {
+            const svgPreview = document.getElementById('svgPreview');
+            
+            // 既存のSVGがある場合は削除
+            while (svgPreview.firstChild) {
+                svgPreview.removeChild(svgPreview.firstChild);
+            }
+            
+            // 新しいSVGを追加
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = svgCode;
+            const svgElement = tempDiv.querySelector('svg');
+            
+            if (svgElement) {
+                svgPreview.appendChild(svgElement.cloneNode(true));
+            } else {
+                throw new Error('有効なSVG要素が見つかりません');
+            }
+        }
+
+        function svgToPng(svgCode, width, height, bgColor, transparent, quality) {
+            // キャンバスを作成
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // 高品質設定
+            canvas.width = width * quality;
+            canvas.height = height * quality;
+            ctx.scale(quality, quality);
+            
+            // 背景色の設定
+            if (!transparent) {
+                ctx.fillStyle = bgColor;
+                ctx.fillRect(0, 0, width, height);
+            }
+
+            // SVGデータをBase64エンコード
+            const svgBlob = new Blob([svgCode], {type: 'image/svg+xml;charset=utf-8'});
+            const url = URL.createObjectURL(svgBlob);
+            
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            
+            img.onload = function() {
+                try {
+                    // SVGを描画
+                    ctx.drawImage(img, 0, 0, width, height);
+                    
+                    // PNGデータURLを取得
+                    const pngDataUrl = canvas.toDataURL('image/png', 1.0);
+                    currentPngDataUrl = pngDataUrl;
+                    
+                    // プレビューを更新
+                    updatePngPreview(pngDataUrl);
+                    
+                    // ダウンロードボタンを有効化
+                    document.getElementById('downloadBtn').disabled = false;
+                    
+                } catch (error) {
+                    showError('描画エラー: ' + error.message);
+                } finally {
+                    URL.revokeObjectURL(url);
+                }
+            };
+            
+            img.onerror = function(error) {
+                showError('画像読み込みエラー: SVGの形式を確認してください');
+                URL.revokeObjectURL(url);
+            };
+            
+            img.src = url;
+        }
+
+        function updatePngPreview(pngDataUrl) {
+            const pngPreview = document.getElementById('pngPreview');
+            
+            // 既存のプレビューを削除
+            const existingImg = pngPreview.querySelector('img');
+            if (existingImg) {
+                existingImg.remove();
+            }
+            
+            // 新しいプレビューを追加
+            const img = document.createElement('img');
+            img.src = pngDataUrl;
+            img.style.maxWidth = '100%';
+            img.style.maxHeight = '300px';
+            img.style.border = '1px solid #eee';
+            
+            pngPreview.insertBefore(img, pngPreview.querySelector('.download-section'));
+        }
+
+        function downloadPng() {
+            if (!currentPngDataUrl) {
+                showError('まず変換を実行してください');
+                return;
+            }
+            
+            const link = document.createElement('a');
+            link.download = 'converted-image.png';
+            link.href = currentPngDataUrl;
+            link.click();
+        }
+
+        // 透明背景のチェックボックスの状態に応じて背景色入力を無効化
+        document.getElementById('transparent').addEventListener('change', function() {
+            const bgColorInput = document.getElementById('bgColor');
+            bgColorInput.disabled = this.checked;
+            bgColorInput.style.opacity = this.checked ? '0.5' : '1';
+        });
+
+        // 初期表示時にSVGプレビューを更新
+        window.addEventListener('load', function() {
+            const defaultSvg = document.getElementById('svgInput').value;
+            if (defaultSvg.trim()) {
+                updateSvgPreview(defaultSvg);
+            }
+        });
+    </script>
+</body>
+</html>
